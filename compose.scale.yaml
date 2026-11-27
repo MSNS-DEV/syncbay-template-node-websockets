@@ -1,0 +1,26 @@
+# Overlay: a second app instance on the same Redis, to see (and test) horizontal scaling.
+#   docker compose -f compose.yaml -f compose.scale.yaml up
+#   instance A → http://localhost:3000, instance B → http://localhost:3001
+# Both share SESSION_SECRET, so the same browser cookie works on either instance.
+services:
+  app2:
+    image: syncbay-template-node-websockets:local
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT_B:-3001}:3000"
+    environment:
+      PORT: "3000"
+      REDIS_URL: redis://redis:6379
+      SESSION_SECRET: ${SESSION_SECRET:-local-dev-session-secret-change-me-0123456789}
+      COOKIE_SECURE: ${COOKIE_SECURE:-auto}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      BRAND_NAME: ${BRAND_NAME:-Syncbay}
+      BRAND_LOGO_URL: ${BRAND_LOGO_URL:-}
+      BRAND_PRIMARY: ${BRAND_PRIMARY:-#06b6d4}
+    depends_on:
+      redis:
+        condition: service_healthy
+      app:
+        condition: service_healthy
+    stop_grace_period: 15s

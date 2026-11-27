@@ -1,0 +1,19 @@
+{
+  "$schema": "https://syncbay.app/schemas/syncbay.v1.json",
+  "name": "Node.js Realtime Chat",
+  "slug": "node-websockets",
+  "description": "Multi-room chat with presence and typing indicators on Express, Socket.IO and Redis; scales horizontally.",
+  "port": 3000,
+  "healthcheckPath": "/health",
+  "services": [{ "type": "redis", "env": "REDIS_URL" }],
+  "env": [
+    {
+      "key": "SESSION_SECRET",
+      "description": "Signs the session cookie and CSRF tokens",
+      "generate": "secret"
+    },
+    { "key": "BRAND_NAME", "description": "Name shown in the header", "default": "Syncbay" },
+    { "key": "BRAND_LOGO_URL", "description": "Optional logo URL (https)", "default": "" },
+    { "key": "BRAND_PRIMARY", "description": "Primary colour (hex)", "default": "#06b6d4" }
+  ]
+}

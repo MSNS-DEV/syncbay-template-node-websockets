@@ -1,0 +1,39 @@
+# docker compose up  →  http://localhost:3000 (set APP_PORT to change the host port)
+name: node-websockets
+
+services:
+  app:
+    build: .
+    image: syncbay-template-node-websockets:local
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      REDIS_URL: redis://redis:6379
+      SESSION_SECRET: ${SESSION_SECRET:-local-dev-session-secret-change-me-0123456789}
+      COOKIE_SECURE: ${COOKIE_SECURE:-auto}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      BRAND_NAME: ${BRAND_NAME:-Syncbay}
+      BRAND_LOGO_URL: ${BRAND_LOGO_URL:-}
+      BRAND_PRIMARY: ${BRAND_PRIMARY:-#06b6d4}
+    depends_on:
+      redis:
+        condition: service_healthy
+    stop_grace_period: 15s
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1000"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  redis-data:
