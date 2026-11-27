@@ -1,0 +1,7 @@
+{
+  "imageSizeMB": 175.4,
+  "idleMemMB": 27.6,
+  "coldStartMs": 1180,
+  "measuredAt": "2026-11-27",
+  "dockerBaseImages": ["node:22-alpine3.22", "alpine:3.22", "redis:7-alpine"]
+}

@@ -492,4 +492,10 @@ async function main() {
   }
 }
 
+// Online counts of the other rooms: refresh every 30 s while the tab is visible.
+window.setInterval(() => {
+  if (document.visibilityState === "visible" && state.socket?.connected)
+    void loadRooms().catch(() => undefined);
+}, 30_000);
+
 void main();
