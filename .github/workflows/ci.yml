@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      APP_PORT: "3000"
+      APP_PORT_B: "3001"
+      APP_URL: http://localhost:3000
+      APP_URL_B: http://localhost:3001
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6390:6379
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format
+        run: npm run format:check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Store tests (Redis)
+        run: npm run test:redis
+        env:
+          TEST_REDIS_URL: redis://localhost:6390/15
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Docker build
+        run: docker build -t syncbay-template-node-websockets:local .
+
+      - name: Start stack (two app instances + Redis)
+        run: docker compose -f compose.yaml -f compose.scale.yaml up -d --no-build --wait
+
+      - name: Integration tests
+        run: npm run test:integration
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: End-to-end tests
+        run: npm run test:e2e
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f compose.yaml -f compose.scale.yaml logs
+
+      - name: Stop stack
+        if: always()
+        run: docker compose -f compose.yaml -f compose.scale.yaml down -v
