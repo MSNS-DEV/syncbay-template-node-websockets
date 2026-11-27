@@ -6,7 +6,7 @@ export const HISTORY_LIMIT = 100;
 // Control characters except tab (\x09) and newline (\x0A); also bidi overrides and zero-width joiners
 // that are commonly abused to spoof text direction.
 // eslint-disable-next-line no-control-regex
-const CONTROL = /[\x00-\x08\x0B-\x1F\x7F​-‏‪-‮⁦-⁩]/g;
+const CONTROL = /[\x00-\x08\x0B-\x1F\x7F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g;
 
 /** Normalises user text: NFC, CRLF → LF, control characters removed, at most 2 consecutive blank lines. */
 export function sanitizeText(input: string): string {
@@ -52,9 +52,7 @@ export const roomNameSchema = z
   )
   .refine((s) => slugify(s).length >= 2, "Room name must contain at least 2 letters or digits");
 
-export const roomIdSchema = z
-  .string()
-  .regex(/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/, "Unknown room");
+export const roomIdSchema = z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/, "Unknown room");
 
 export const messageTextSchema = z
   .string({ error: "Message is required" })

@@ -5,7 +5,16 @@ import type { Redis } from "ioredis";
 import type { Config } from "./config.ts";
 import type { Logger } from "./logger.ts";
 import { fixedWindowHit } from "./rate-limit.ts";
-import { COOKIE_NAME, csrfToken, isSameOrigin, newUserId, parseCookies, signUserId, verifyCsrf, verifyUserCookie } from "./session.ts";
+import {
+  COOKIE_NAME,
+  csrfToken,
+  isSameOrigin,
+  newUserId,
+  parseCookies,
+  signUserId,
+  verifyCsrf,
+  verifyUserCookie,
+} from "./session.ts";
 import { type ChatStore, RoomExistsError } from "./store.ts";
 import { createRoomSchema, firstError, setNameSchema } from "./validation.ts";
 
@@ -28,7 +37,10 @@ export interface AppDeps {
 const COOKIE_MAX_AGE_S = 30 * 24 * 60 * 60;
 
 export function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
+  return s.replace(
+    /[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string,
+  );
 }
 
 /** `index.html` with the brand name and logo filled in (escaped). */
@@ -83,8 +95,9 @@ export function createApp(deps: AppDeps): express.Express {
     const start = process.hrtime.bigint();
     res.on("finish", () => {
       const durationMs = Math.round(Number(process.hrtime.bigint() - start) / 1e5) / 10;
-      const fields = { method: req.method, path: req.path, status: res.statusCode, durationMs };
-      if (req.path === "/health") log.debug("request", fields);
+      const reqPath = req.originalUrl.split("?")[0] ?? "/";
+      const fields = { method: req.method, path: reqPath, status: res.statusCode, durationMs };
+      if (reqPath === "/health") log.debug("request", fields);
       else log.info("request", fields);
     });
     next();
@@ -144,14 +157,18 @@ export function createApp(deps: AppDeps): express.Express {
   api.use((req, res, next) => {
     res.setHeader("Cache-Control", "no-store");
     if (req.method === "GET" || req.method === "HEAD") return next();
-    const sameOrigin = isSameOrigin(req.headers.origin, [req.headers.host, req.headers["x-forwarded-host"] as string]);
+    const sameOrigin = isSameOrigin(req.headers.origin, [
+      req.headers.host,
+      req.headers["x-forwarded-host"] as string,
+    ]);
     if (!sameOrigin || !verifyCsrf(config.SESSION_SECRET, req.userId, req.get("x-csrf-token"))) {
       return res.status(403).json({ error: "Invalid or missing CSRF token" });
     }
     next();
   });
 
-  const limit = (scope: string, max: number, key: (req: Request) => string) =>
+  const limit =
+    (scope: string, max: number, key: (req: Request) => string) =>
     async (req: Request, res: Response, next: NextFunction) => {
       try {
         const wait = await fixedWindowHit(redis, `chat:rl:${scope}:${key(req)}`, max, 60_000);
@@ -170,35 +187,53 @@ export function createApp(deps: AppDeps): express.Express {
     res.json({ userId: req.userId, name, csrfToken: csrfToken(config.SESSION_SECRET, req.userId) });
   });
 
-  api.post("/session", limit("session", 20, (req) => req.ip ?? "unknown"), async (req, res) => {
-    const parsed = setNameSchema.safeParse(req.body ?? {});
-    if (!parsed.success) return res.status(400).json({ error: firstError(parsed.error) });
-    await store.setUserName(req.userId, parsed.data.name);
-    res.json({ userId: req.userId, name: parsed.data.name });
-  });
+  api.post(
+    "/session",
+    limit("session", 20, (req) => req.ip ?? "unknown"),
+    async (req, res) => {
+      const parsed = setNameSchema.safeParse(req.body ?? {});
+      if (!parsed.success) return res.status(400).json({ error: firstError(parsed.error) });
+      await store.setUserName(req.userId, parsed.data.name);
+      res.json({ userId: req.userId, name: parsed.data.name });
+    },
+  );
 
   api.get("/rooms", async (_req, res) => {
     const rooms = await store.listRooms();
     const online = await store.onlineCounts(rooms.map((r) => r.id));
-    res.json({ rooms: rooms.map((r) => ({ id: r.id, name: r.name, lastActivity: r.lastActivity, online: online.get(r.id) ?? 0 })) });
+    res.json({
+      rooms: rooms.map((r) => ({
+        id: r.id,
+        name: r.name,
+        lastActivity: r.lastActivity,
+        online: online.get(r.id) ?? 0,
+      })),
+    });
   });
 
-  api.post("/rooms", limit("rooms", 5, (req) => req.userId), async (req, res) => {
-    const parsed = createRoomSchema.safeParse(req.body ?? {});
-    if (!parsed.success) return res.status(400).json({ error: firstError(parsed.error) });
-    if (!(await store.getUserName(req.userId))) return res.status(400).json({ error: "Choose a display name first" });
-    try {
-      const room = await store.createRoom(parsed.data.name, req.userId);
-      log.info("room created", { roomId: room.id });
-      deps.onRoomsChanged();
-      res.status(201).json({ room });
-    } catch (err) {
-      if (err instanceof RoomExistsError) {
-        return res.status(409).json({ error: `A room named "${err.room.name}" already exists`, room: err.room });
+  api.post(
+    "/rooms",
+    limit("rooms", 5, (req) => req.userId),
+    async (req, res) => {
+      const parsed = createRoomSchema.safeParse(req.body ?? {});
+      if (!parsed.success) return res.status(400).json({ error: firstError(parsed.error) });
+      if (!(await store.getUserName(req.userId)))
+        return res.status(400).json({ error: "Choose a display name first" });
+      try {
+        const room = await store.createRoom(parsed.data.name, req.userId);
+        log.info("room created", { roomId: room.id });
+        deps.onRoomsChanged();
+        res.status(201).json({ room });
+      } catch (err) {
+        if (err instanceof RoomExistsError) {
+          return res
+            .status(409)
+            .json({ error: `A room named "${err.room.name}" already exists`, room: err.room });
+        }
+        throw err;
       }
-      throw err;
-    }
-  });
+    },
+  );
 
   api.use((_req, res) => {
     res.status(404).json({ error: "Not found" });
@@ -210,10 +245,13 @@ export function createApp(deps: AppDeps): express.Express {
   });
 
   app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
-    const status = typeof err === "object" && err && "status" in err ? Number((err as { status: number }).status) : 500;
+    const status =
+      typeof err === "object" && err && "status" in err ? Number((err as { status: number }).status) : 500;
     if (status >= 500) log.error("request failed", { method: req.method, path: req.path, err });
     if (res.headersSent) return;
-    res.status(status >= 400 && status < 600 ? status : 500).json({ error: status >= 500 ? "Internal server error" : "Bad request" });
+    res
+      .status(status >= 400 && status < 600 ? status : 500)
+      .json({ error: status >= 500 ? "Internal server error" : "Bad request" });
   });
 
   return app;

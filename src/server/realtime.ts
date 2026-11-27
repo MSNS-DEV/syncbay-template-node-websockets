@@ -21,7 +21,12 @@ interface SocketData {
   typing: SlidingWindowLimiter;
 }
 
-export type ChatServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
+export type ChatServer = Server<
+  ClientToServerEvents,
+  ServerToClientEvents,
+  Record<string, never>,
+  SocketData
+>;
 type ChatSocket = Socket<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
 
 const channel = (roomId: string) => `room:${roomId}`;
@@ -49,7 +54,10 @@ export function createRealtime({ httpServer, pub, sub, store, secret, log }: Rea
     maxHttpBufferSize: 16 * 1024,
     // Cross-site WebSocket hijacking protection: browsers always send Origin on the handshake.
     allowRequest: (req, cb) => {
-      const ok = isSameOrigin(req.headers.origin, [req.headers.host, req.headers["x-forwarded-host"] as string]);
+      const ok = isSameOrigin(req.headers.origin, [
+        req.headers.host,
+        req.headers["x-forwarded-host"] as string,
+      ]);
       cb(ok ? null : "origin not allowed", ok);
     },
   });
@@ -137,7 +145,11 @@ export function createRealtime({ httpServer, pub, sub, store, secret, log }: Rea
         if (socket.data.roomId !== roomId) return ack({ ok: false, error: "Join the room first" });
         const wait = socket.data.messages.take();
         if (wait > 0) return ack({ ok: false, error: "rate_limited", retryAfterMs: wait });
-        const message = await store.addMessage(roomId, { userId: socket.data.userId, name: socket.data.name }, text);
+        const message = await store.addMessage(
+          roomId,
+          { userId: socket.data.userId, name: socket.data.name },
+          text,
+        );
         io.to(channel(roomId)).emit("message", message);
         socket.to(channel(roomId)).emit("typing", {
           roomId,

@@ -15,9 +15,13 @@
   <body>
     <a class="skip-link" href="#composer-input">Skip to message box</a>
     <header class="topbar">
-      <div class="brand">%BRAND_LOGO%<span class="brand-name">%BRAND_NAME%</span><span class="brand-sub">Chat</span></div>
+      <div class="brand">
+        %BRAND_LOGO%<span class="brand-name">%BRAND_NAME%</span><span class="brand-sub">Chat</span>
+      </div>
       <div class="topbar-actions">
-        <span id="conn-status" class="status" data-state="connecting" role="status" aria-live="polite">Connecting…</span>
+        <span id="conn-status" class="status" data-state="connecting" role="status" aria-live="polite"
+          >Connecting…</span
+        >
         <button id="change-name" class="btn btn-ghost" type="button" hidden>
           <span class="sr-only">Change display name, current: </span><span id="me-name"></span>
         </button>
@@ -33,8 +37,15 @@
         <p class="muted">No account needed. Your name is shown next to your messages.</p>
         <form id="name-form" novalidate>
           <label for="name-input">Display name</label>
-          <input id="name-input" name="name" type="text" maxlength="32" autocomplete="nickname" required
-            aria-describedby="name-error" />
+          <input
+            id="name-input"
+            name="name"
+            type="text"
+            maxlength="32"
+            autocomplete="nickname"
+            required
+            aria-describedby="name-error"
+          />
           <p id="name-error" class="field-error" role="alert"></p>
           <div class="row">
             <button class="btn btn-primary" type="submit">Continue</button>
@@ -50,8 +61,15 @@
           <form id="room-form" class="room-form" novalidate>
             <label for="room-input">New room name</label>
             <div class="row">
-              <input id="room-input" name="name" type="text" maxlength="40" required aria-describedby="room-error"
-                placeholder="e.g. Product launch" />
+              <input
+                id="room-input"
+                name="name"
+                type="text"
+                maxlength="40"
+                required
+                aria-describedby="room-error"
+                placeholder="e.g. Product launch"
+              />
               <button class="btn btn-primary" type="submit">Create</button>
             </div>
             <p id="room-error" class="field-error" role="alert"></p>
@@ -63,14 +81,30 @@
             <h1 id="room-title">Choose a room</h1>
             <p id="room-meta" class="muted"></p>
           </div>
-          <ol id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Messages"></ol>
+          <ol
+            id="messages"
+            class="messages"
+            role="log"
+            aria-live="polite"
+            aria-relevant="additions"
+            aria-label="Messages"
+          ></ol>
           <p id="typing" class="typing" aria-live="polite"></p>
           <form id="composer" class="composer" novalidate>
             <label for="composer-input" class="sr-only">Message</label>
-            <textarea id="composer-input" name="text" rows="2" maxlength="2000" placeholder="Write a message…"
-              aria-describedby="composer-help composer-error" disabled></textarea>
+            <textarea
+              id="composer-input"
+              name="text"
+              rows="2"
+              maxlength="2000"
+              placeholder="Write a message…"
+              aria-describedby="composer-help composer-error"
+              disabled
+            ></textarea>
             <div class="composer-foot">
-              <span id="composer-help" class="muted small">Enter to send · Shift+Enter for a new line · <span id="char-count">0</span>/2000</span>
+              <span id="composer-help" class="muted small"
+                >Enter to send · Shift+Enter for a new line · <span id="char-count">0</span>/2000</span
+              >
               <button id="send-btn" class="btn btn-primary" type="submit" disabled>Send</button>
             </div>
             <p id="composer-error" class="field-error" role="alert"></p>

@@ -20,7 +20,10 @@ const redisOptions = { maxRetriesPerRequest: 3, enableAutoPipelining: false, con
 const redis = new Redis(config.REDIS_URL, redisOptions);
 const pub = redis; // commands and adapter publishes share one connection
 const sub = new Redis(config.REDIS_URL, { ...redisOptions, connectionName: "chat-sub" });
-for (const [name, client] of [["redis", redis], ["redis-sub", sub]] as const) {
+for (const [name, client] of [
+  ["redis", redis],
+  ["redis-sub", sub],
+] as const) {
   client.on("error", (err) => log.warn("redis error", { client: name, err: err.message }));
 }
 
@@ -44,7 +47,8 @@ const realtime = createRealtime({ httpServer, pub, sub, store, secret: config.SE
 
 async function start() {
   await redis.ping();
-  if (config.SEED_DEMO_DATA && (await store.seedDefaultRoom())) log.info("created default room", { roomId: "general" });
+  if (config.SEED_DEMO_DATA && (await store.seedDefaultRoom()))
+    log.info("created default room", { roomId: "general" });
   await new Promise<void>((resolve) => httpServer.listen(config.PORT, "0.0.0.0", resolve));
   log.info("listening", { port: config.PORT, pid: process.pid });
 }

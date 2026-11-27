@@ -17,11 +17,16 @@ function serialise(fields: Record<string, unknown>): Record<string, unknown> {
 }
 
 /** One JSON object per line on stdout. */
-export function createLogger(level: Level = "info", write: (line: string) => void = (l) => process.stdout.write(l)): Logger {
+export function createLogger(
+  level: Level = "info",
+  write: (line: string) => void = (l) => process.stdout.write(l),
+): Logger {
   const min = order[level];
-  const log = (lvl: Level) => (msg: string, fields: Record<string, unknown> = {}) => {
-    if (order[lvl] < min) return;
-    write(JSON.stringify({ time: new Date().toISOString(), level: lvl, msg, ...serialise(fields) }) + "\n");
-  };
+  const log =
+    (lvl: Level) =>
+    (msg: string, fields: Record<string, unknown> = {}) => {
+      if (order[lvl] < min) return;
+      write(JSON.stringify({ time: new Date().toISOString(), level: lvl, msg, ...serialise(fields) }) + "\n");
+    };
   return { debug: log("debug"), info: log("info"), warn: log("warn"), error: log("error") };
 }

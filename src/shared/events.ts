@@ -14,10 +14,15 @@ export interface PresenceEntry {
   name: string;
 }
 
-export type Ack<T = object> = (res: ({ ok: true } & T) | { ok: false; error: string; retryAfterMs?: number }) => void;
+export type Ack<T = object> = (
+  res: ({ ok: true } & T) | { ok: false; error: string; retryAfterMs?: number },
+) => void;
 
 export interface ClientToServerEvents {
-  "room:join": (payload: { roomId: string }, ack: Ack<{ room: { id: string; name: string }; messages: ChatMessage[]; users: PresenceEntry[] }>) => void;
+  "room:join": (
+    payload: { roomId: string },
+    ack: Ack<{ room: { id: string; name: string }; messages: ChatMessage[]; users: PresenceEntry[] }>,
+  ) => void;
   "room:leave": (payload: { roomId: string }, ack?: Ack) => void;
   "message:send": (payload: { roomId: string; text: string }, ack: Ack<{ message: ChatMessage }>) => void;
   typing: (payload: { roomId: string; typing: boolean }) => void;

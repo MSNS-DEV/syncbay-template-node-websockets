@@ -41,29 +41,29 @@ through Redis, so it can run behind a load balancer with any number of replicas.
 
 ## Data model (Redis keys, prefix `chat:`)
 
-| Key | Type | Content | TTL |
-| --- | --- | --- | --- |
-| `chat:rooms` | ZSET | room id → last activity (ms) | none (stale members pruned on read) |
-| `chat:room:<id>` | HASH | `name`, `createdAt`, `createdBy` | 7 d, refreshed on activity |
-| `chat:room:<id>:messages` | LIST | JSON messages, newest first, max 100 | 7 d, refreshed on activity |
-| `chat:room:<id>:presence` | ZSET | `<userId>:<socketId>` → last heartbeat (ms) | 1 d |
-| `chat:user:<userId>` | STRING | display name | 30 d |
-| `chat:rl:<scope>:<key>:<window>` | STRING | request counter | 60 s |
-| `socket.io#*` | pub/sub | Redis adapter channels | — |
+| Key                              | Type    | Content                                     | TTL                                 |
+| -------------------------------- | ------- | ------------------------------------------- | ----------------------------------- |
+| `chat:rooms`                     | ZSET    | room id → last activity (ms)                | none (stale members pruned on read) |
+| `chat:room:<id>`                 | HASH    | `name`, `createdAt`, `createdBy`            | 7 d, refreshed on activity          |
+| `chat:room:<id>:messages`        | LIST    | JSON messages, newest first, max 100        | 7 d, refreshed on activity          |
+| `chat:room:<id>:presence`        | ZSET    | `<userId>:<socketId>` → last heartbeat (ms) | 1 d                                 |
+| `chat:user:<userId>`             | STRING  | display name                                | 30 d                                |
+| `chat:rl:<scope>:<key>:<window>` | STRING  | request counter                             | 60 s                                |
+| `socket.io#*`                    | pub/sub | Redis adapter channels                      | —                                   |
 
 Message: `{ id, roomId, userId, name, text, ts }`.
 
 ## HTTP routes
 
-| Method | Path | Description |
-| --- | --- | --- |
-| GET | `/` | Chat UI (static, branding injected) |
-| GET | `/health` | `200 {"status":"ok","checks":{"redis":"ok"}}` or `503` |
-| GET | `/api/session` | `{ userId, name, csrfToken }` (issues the cookie when missing) |
-| POST | `/api/session` | `{ name }` → sets the display name (CSRF token required) |
-| GET | `/api/rooms` | `{ rooms: [{ id, name, lastActivity, online }] }` |
-| POST | `/api/rooms` | `{ name }` → `201 { room }`, `400`, `409`, `429` (CSRF token required) |
-| WS | `/socket.io/` | Socket.IO, cookie-authenticated, same-origin only |
+| Method | Path           | Description                                                            |
+| ------ | -------------- | ---------------------------------------------------------------------- |
+| GET    | `/`            | Chat UI (static, branding injected)                                    |
+| GET    | `/health`      | `200 {"status":"ok","checks":{"redis":"ok"}}` or `503`                 |
+| GET    | `/api/session` | `{ userId, name, csrfToken }` (issues the cookie when missing)         |
+| POST   | `/api/session` | `{ name }` → sets the display name (CSRF token required)               |
+| GET    | `/api/rooms`   | `{ rooms: [{ id, name, lastActivity, online }] }`                      |
+| POST   | `/api/rooms`   | `{ name }` → `201 { room }`, `400`, `409`, `429` (CSRF token required) |
+| WS     | `/socket.io/`  | Socket.IO, cookie-authenticated, same-origin only                      |
 
 CSRF: every cookie-authenticated write sends `X-CSRF-Token` (an HMAC of the user id) and must have a
 same-origin `Origin` when the browser sends one. The Socket.IO handshake also checks `Origin`.
@@ -79,18 +79,18 @@ Server → client: `message`, `presence { roomId, users: [{ userId, name }] }`,
 
 ## Env vars
 
-| Var | Required | Default | Purpose |
-| --- | --- | --- | --- |
-| `PORT` | no | `3000` | Listening port |
-| `REDIS_URL` | yes | — | Redis connection URL |
-| `SESSION_SECRET` | yes (≥ 32 chars) | — | Cookie and CSRF signing key |
-| `COOKIE_SECURE` | no | `auto` | `true` / `false` / `auto` (secure when the request is HTTPS) |
-| `TRUST_PROXY` | no | `1` | Express `trust proxy` hop count |
-| `SEED_DEMO_DATA` | no | `true` | Create `general` when there are no rooms |
-| `LOG_LEVEL` | no | `info` | `debug` / `info` / `warn` / `error` |
-| `BRAND_NAME` | no | `Syncbay` | Name in the header |
-| `BRAND_LOGO_URL` | no | — | Logo URL (https) |
-| `BRAND_PRIMARY` | no | `#06b6d4` | Primary colour |
+| Var              | Required         | Default   | Purpose                                                      |
+| ---------------- | ---------------- | --------- | ------------------------------------------------------------ |
+| `PORT`           | no               | `3000`    | Listening port                                               |
+| `REDIS_URL`      | yes              | —         | Redis connection URL                                         |
+| `SESSION_SECRET` | yes (≥ 32 chars) | —         | Cookie and CSRF signing key                                  |
+| `COOKIE_SECURE`  | no               | `auto`    | `true` / `false` / `auto` (secure when the request is HTTPS) |
+| `TRUST_PROXY`    | no               | `1`       | Express `trust proxy` hop count                              |
+| `SEED_DEMO_DATA` | no               | `true`    | Create `general` when there are no rooms                     |
+| `LOG_LEVEL`      | no               | `info`    | `debug` / `info` / `warn` / `error`                          |
+| `BRAND_NAME`     | no               | `Syncbay` | Name in the header                                           |
+| `BRAND_LOGO_URL` | no               | —         | Logo URL (https)                                             |
+| `BRAND_PRIMARY`  | no               | `#06b6d4` | Primary colour                                               |
 
 ## Services
 

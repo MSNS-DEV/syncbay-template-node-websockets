@@ -22,7 +22,9 @@ const server = {
   // Optional native accelerators of `ws` / `engine.io`; they are loaded inside try/catch.
   external: ["bufferutil", "utf-8-validate", "uWebSockets.js", "supports-color"],
   // CommonJS dependencies (express, ioredis) call require() for Node built-ins.
-  banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
+  banner: {
+    js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);",
+  },
   logLevel: "info",
 };
 
