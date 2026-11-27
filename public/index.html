@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>%BRAND_NAME% Chat</title>
+    <meta name="description" content="Realtime multi-room chat with presence and typing indicators." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/brand.css" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/theme.js"></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#composer-input">Skip to message box</a>
+    <header class="topbar">
+      <div class="brand">%BRAND_LOGO%<span class="brand-name">%BRAND_NAME%</span><span class="brand-sub">Chat</span></div>
+      <div class="topbar-actions">
+        <span id="conn-status" class="status" data-state="connecting" role="status" aria-live="polite">Connecting…</span>
+        <button id="change-name" class="btn btn-ghost" type="button" hidden>
+          <span class="sr-only">Change display name, current: </span><span id="me-name"></span>
+        </button>
+        <button id="theme-toggle" class="btn btn-ghost icon-btn" type="button" aria-pressed="false">
+          <span aria-hidden="true" class="theme-icon"></span><span class="sr-only">Dark mode</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section id="name-view" class="card name-card" aria-labelledby="name-title" hidden>
+        <h1 id="name-title">Pick a display name</h1>
+        <p class="muted">No account needed. Your name is shown next to your messages.</p>
+        <form id="name-form" novalidate>
+          <label for="name-input">Display name</label>
+          <input id="name-input" name="name" type="text" maxlength="32" autocomplete="nickname" required
+            aria-describedby="name-error" />
+          <p id="name-error" class="field-error" role="alert"></p>
+          <div class="row">
+            <button class="btn btn-primary" type="submit">Continue</button>
+            <button id="name-cancel" class="btn btn-ghost" type="button" hidden>Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <div id="chat-view" class="chat" hidden>
+        <nav class="rooms card" aria-labelledby="rooms-title">
+          <h2 id="rooms-title">Rooms</h2>
+          <ul id="room-list" class="room-list"></ul>
+          <form id="room-form" class="room-form" novalidate>
+            <label for="room-input">New room name</label>
+            <div class="row">
+              <input id="room-input" name="name" type="text" maxlength="40" required aria-describedby="room-error"
+                placeholder="e.g. Product launch" />
+              <button class="btn btn-primary" type="submit">Create</button>
+            </div>
+            <p id="room-error" class="field-error" role="alert"></p>
+          </form>
+        </nav>
+
+        <section class="conversation card" aria-labelledby="room-title">
+          <div class="conversation-head">
+            <h1 id="room-title">Choose a room</h1>
+            <p id="room-meta" class="muted"></p>
+          </div>
+          <ol id="messages" class="messages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Messages"></ol>
+          <p id="typing" class="typing" aria-live="polite"></p>
+          <form id="composer" class="composer" novalidate>
+            <label for="composer-input" class="sr-only">Message</label>
+            <textarea id="composer-input" name="text" rows="2" maxlength="2000" placeholder="Write a message…"
+              aria-describedby="composer-help composer-error" disabled></textarea>
+            <div class="composer-foot">
+              <span id="composer-help" class="muted small">Enter to send · Shift+Enter for a new line · <span id="char-count">0</span>/2000</span>
+              <button id="send-btn" class="btn btn-primary" type="submit" disabled>Send</button>
+            </div>
+            <p id="composer-error" class="field-error" role="alert"></p>
+          </form>
+        </section>
+
+        <aside class="presence card" aria-labelledby="presence-title">
+          <h2 id="presence-title">Online <span id="presence-count" class="badge">0</span></h2>
+          <ul id="presence-list" class="presence-list"></ul>
+        </aside>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <span>Realtime chat on Node.js, Socket.IO and Redis.</span>
+      <a href="https://syncbay.app">Deploy on Syncbay</a>
+    </footer>
+  </body>
+</html>

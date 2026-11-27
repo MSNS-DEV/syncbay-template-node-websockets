@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.github
+.env
+docs
+e2e
+tests
+test-results
+playwright-report
+*.md
+compose*.yaml
