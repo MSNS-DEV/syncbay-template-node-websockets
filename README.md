@@ -14,7 +14,7 @@
 - **Typing indicator** that clears itself.
 - **No accounts:** visitors pick a display name; a signed, httpOnly cookie keeps a random user id.
 - **Horizontal scaling:** `@socket.io/redis-adapter` forwards room events between instances. `compose.scale.yaml` runs two instances so you can watch it work.
-- **Safe by default:** 10 messages per 10 s per connection, 2000 characters per message, control characters stripped, text-only rendering (HTML is shown literally), CSRF tokens and Origin checks, CSP and other security headers, Redis-backed rate limits on HTTP writes.
+- **Safe by default:** 10 messages per 10 s per user (at most 5 sockets per user), 2000 characters per message, control characters stripped, text-only rendering (HTML is shown literally), CSRF tokens and Origin checks, CSP and other security headers, Redis-backed rate limits on HTTP writes.
 - **Resilient client:** connection status, automatic reconnect, re-join and catch-up of missed messages.
 - **Operations:** `GET /health` (Redis `PING`), one JSON log line per request, graceful shutdown on SIGTERM.
 - **Small:** the image is Alpine + Node.js + one bundled JS file (no `node_modules`), about 28 MB of RAM at idle.

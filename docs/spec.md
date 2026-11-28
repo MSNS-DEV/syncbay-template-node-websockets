@@ -33,7 +33,8 @@ through Redis, so it can run behind a load balancer with any number of replicas.
 7. **Presence** per room: who is in the room right now, across all instances. Each connection is a
    member of a Redis sorted set scored by its last heartbeat (15 s). Entries are removed on leave and
    disconnect, and entries older than 45 s (crashed instance) are dropped on every read and heartbeat.
-8. **Rate limits:** 10 messages per 10 s per socket (sliding window, in memory: it is per connection);
+8. **Rate limits:** 10 messages per 10 s per user, shared by all of that user's sockets on an
+   instance (sliding window, in memory), and at most 5 open sockets per user per instance;
    HTTP writes (`POST /api/session`, `POST /api/rooms`) are limited per user and IP in Redis
    (fixed one-minute window), answered with 429 and `Retry-After`.
 9. **Reconnect handling:** the client shows the connection state, re-joins the current room after a

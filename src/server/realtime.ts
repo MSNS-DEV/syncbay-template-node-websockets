@@ -11,14 +11,28 @@ import type { ChatStore } from "./store.ts";
 import { firstError, joinSchema, sendSchema, typingSchema } from "./validation.ts";
 
 export const HEARTBEAT_MS = 15_000;
+/** Open sockets one user may hold on one instance (tabs, reconnects). */
+export const MAX_SOCKETS_PER_USER = 5;
+
+/**
+ * Limits belong to the user, not the socket: per-socket limiters let one cookie open many
+ * connections and multiply its message rate. Entries outlive the user's last socket by
+ * IDLE_LIMITS_MS, so reconnecting does not reset the window.
+ */
+interface UserLimits {
+  messages: SlidingWindowLimiter;
+  joins: SlidingWindowLimiter;
+  typing: SlidingWindowLimiter;
+  sockets: number;
+  lastSeen: number;
+}
+const IDLE_LIMITS_MS = 60_000;
 
 interface SocketData {
   userId: string;
   name: string;
   roomId: string | null;
-  messages: SlidingWindowLimiter;
-  joins: SlidingWindowLimiter;
-  typing: SlidingWindowLimiter;
+  limits: UserLimits;
 }
 
 export type ChatServer = Server<
@@ -48,6 +62,22 @@ export interface Realtime {
 }
 
 export function createRealtime({ httpServer, pub, sub, store, secret, log }: RealtimeOptions): Realtime {
+  const userLimits = new Map<string, UserLimits>();
+  const limitsFor = (userId: string): UserLimits => {
+    let limits = userLimits.get(userId);
+    if (!limits) {
+      limits = {
+        messages: new SlidingWindowLimiter(LIMITS.messagesPerWindow, LIMITS.messageWindowMs),
+        joins: new SlidingWindowLimiter(20, 10_000),
+        typing: new SlidingWindowLimiter(30, 10_000),
+        sockets: 0,
+        lastSeen: Date.now(),
+      };
+      userLimits.set(userId, limits);
+    }
+    return limits;
+  };
+
   const io: ChatServer = new Server(httpServer, {
     serveClient: false,
     adapter: createAdapter(pub, sub, { key: "chat:sio" }),
@@ -69,14 +99,11 @@ export function createRealtime({ httpServer, pub, sub, store, secret, log }: Rea
       if (!userId) return next(new Error("unauthorized"));
       const name = await store.getUserName(userId);
       if (!name) return next(new Error("name_required"));
-      socket.data = {
-        userId,
-        name,
-        roomId: null,
-        messages: new SlidingWindowLimiter(LIMITS.messagesPerWindow, LIMITS.messageWindowMs),
-        joins: new SlidingWindowLimiter(20, 10_000),
-        typing: new SlidingWindowLimiter(30, 10_000),
-      };
+      const limits = limitsFor(userId);
+      if (limits.sockets >= MAX_SOCKETS_PER_USER) return next(new Error("too_many_connections"));
+      limits.sockets++;
+      limits.lastSeen = Date.now();
+      socket.data = { userId, name, roomId: null, limits };
       next();
     } catch (err) {
       log.error("socket auth failed", { err });
@@ -107,7 +134,7 @@ export function createRealtime({ httpServer, pub, sub, store, secret, log }: Rea
       try {
         const parsed = joinSchema.safeParse(payload);
         if (!parsed.success) return ack({ ok: false, error: firstError(parsed.error) });
-        const wait = socket.data.joins.take();
+        const wait = socket.data.limits.joins.take();
         if (wait > 0) return ack({ ok: false, error: "rate_limited", retryAfterMs: wait });
         const { roomId } = parsed.data;
         const room = await store.getRoom(roomId);
@@ -143,7 +170,7 @@ export function createRealtime({ httpServer, pub, sub, store, secret, log }: Rea
         if (!parsed.success) return ack({ ok: false, error: firstError(parsed.error) });
         const { roomId, text } = parsed.data;
         if (socket.data.roomId !== roomId) return ack({ ok: false, error: "Join the room first" });
-        const wait = socket.data.messages.take();
+        const wait = socket.data.limits.messages.take();
         if (wait > 0) return ack({ ok: false, error: "rate_limited", retryAfterMs: wait });
         const message = await store.addMessage(
           roomId,
@@ -167,7 +194,7 @@ export function createRealtime({ httpServer, pub, sub, store, secret, log }: Rea
     socket.on("typing", (payload) => {
       const parsed = typingSchema.safeParse(payload);
       if (!parsed.success || parsed.data.roomId !== socket.data.roomId) return;
-      if (socket.data.typing.take() > 0) return;
+      if (socket.data.limits.typing.take() > 0) return;
       socket.to(channel(parsed.data.roomId)).emit("typing", {
         roomId: parsed.data.roomId,
         userId: socket.data.userId,
@@ -178,12 +205,18 @@ export function createRealtime({ httpServer, pub, sub, store, secret, log }: Rea
 
     socket.on("disconnect", (reason) => {
       log.debug("socket disconnected", { socketId: socket.id, reason });
+      socket.data.limits.sockets--;
+      socket.data.limits.lastSeen = Date.now();
       leaveCurrent(socket).catch((err) => log.error("disconnect cleanup failed", { err }));
     });
   });
 
   // Heartbeat: refresh this instance's presence entries and drop entries left by crashed instances.
   const timer = setInterval(async () => {
+    const idleBefore = Date.now() - IDLE_LIMITS_MS;
+    for (const [userId, limits] of userLimits) {
+      if (limits.sockets <= 0 && limits.lastSeen < idleBefore) userLimits.delete(userId);
+    }
     try {
       const entries: Array<{ roomId: string; userId: string; socketId: string }> = [];
       for (const s of io.of("/").sockets.values()) {

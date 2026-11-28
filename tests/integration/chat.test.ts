@@ -176,7 +176,7 @@ describe("Socket.IO", () => {
     expect((await left)[0].users.map((u) => u.name)).toEqual(["Ada"]);
   });
 
-  it("validates messages and rate limits to 10 per 10 s per socket", async () => {
+  it("validates messages and rate limits to 10 per 10 s per user", async () => {
     const s = await session(A, "Spammer");
     const { id: roomId } = await newRoom(A, s);
     const c = await connect(A, s);
@@ -203,6 +203,31 @@ describe("Socket.IO", () => {
     const r = results[10] as { retryAfterMs: number };
     expect(r.retryAfterMs).toBeGreaterThan(0);
     expect(r.retryAfterMs).toBeLessThanOrEqual(10_000);
+  });
+
+  it("shares the message limit across a user's sockets and caps them at 5", async () => {
+    // Own client IP (TRUST_PROXY=1), so this test does not use up the shared 20 names/min budget.
+    const s = await session(A);
+    const named = await post(
+      A,
+      "/api/session",
+      s,
+      { name: "Multi Tab" },
+      { "x-forwarded-for": "198.51.100.77" },
+    );
+    expect(named.status).toBe(200);
+    const { id: roomId } = await newRoom(A, s);
+    const tabs = await Promise.all([connect(A, s), connect(A, s)]);
+    for (const tab of tabs) await tab.emitWithAck("room:join", { roomId });
+    const results = [];
+    for (let i = 0; i < 12; i++) {
+      const tab = tabs[i % 2] as Client;
+      results.push(await tab.emitWithAck("message:send", { roomId, text: `t${i}` }));
+    }
+    expect(results.filter((r) => r.ok)).toHaveLength(10);
+    expect(results[10]).toMatchObject({ ok: false, error: "rate_limited" });
+    for (let i = 0; i < 3; i++) await connect(A, s);
+    await expect(connect(A, s)).rejects.toThrow("too_many_connections");
   });
 
   it.skipIf(!B)("shares rooms across instances through the Redis adapter", async () => {
