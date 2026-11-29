@@ -102,9 +102,29 @@ npm run test:e2e                                           # Playwright (Chromiu
 
 The end-to-end suite covers health, two browsers chatting with presence and typing, a message crossing from instance A to instance B, the rate limit, literal HTML, the length limit, dark mode, reconnect after an instance restart and the 360 px layout. It restarts the `app2` container with `docker compose`, so run it from the repository root against the scale stack.
 
+## Measured footprint
+
+Measured on 2026-11-27 with Docker 29 on Linux; the raw numbers are in [`docs/metrics.json`](docs/metrics.json). Your hardware will give different numbers.
+
+| Metric                                 | Value                                                 |
+| -------------------------------------- | ----------------------------------------------------- |
+| Image size (`docker image inspect`)    | 175.4 MB                                              |
+| Idle memory, app container             | 27.6 MB                                               |
+| Cold start until `/health` answers 200 | 1,180 ms (1.2 s)                                      |
+| Base images                            | `node:22-alpine3.22`, `alpine:3.22`, `redis:7-alpine` |
+
+Image size is `docker image inspect --format '{{.Size}}'` divided by 10⁶. Idle memory is `docker stats --no-stream` for the app container after the stack is healthy, five requests and 60 s of idle time. Cold start is the time from `docker compose up -d app`, with the database services already healthy, until `/health` answers 200.
+
 ## Deploy on Syncbay
 
 Click **Deploy to Syncbay** above. Syncbay reads [`syncbay.json`](syncbay.json), provisions Redis (`REDIS_URL`), generates `SESSION_SECRET`, builds the Dockerfile and checks `/health`. Add instances whenever you like: they share rooms through Redis.
+
+## Community
+
+- **Questions and ideas:** [Discussions](https://github.com/MSNS-DEV/syncbay-template-node-websockets/discussions). Ask in Q&A, and share what you built in Show and tell.
+- **Bugs and feature requests:** [open an issue](https://github.com/MSNS-DEV/syncbay-template-node-websockets/issues/new/choose). New here? Try a [good first issue](https://github.com/MSNS-DEV/syncbay-template-node-websockets/labels/good%20first%20issue).
+- **Contributing:** read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- **Security:** report vulnerabilities privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Licence
 
